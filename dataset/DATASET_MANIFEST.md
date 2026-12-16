@@ -6,7 +6,7 @@ only. 14 files total: **7 PDFs + 3 TXT + 4 images**, covering all four
 mandated file types with strong visual content.
 
 Last verified: every PDF opens, has extractable text, and page/image counts
-below were measured with PyMuPDF (`_work/verify_dataset.py`); every image
+below were measured with PyMuPDF (`scripts/verify_dataset.py`); every image
 was fully decoded with Pillow.
 
 ## 1. Long PDFs — `01_long_pdfs/` (reports with charts, tables, figures)
@@ -81,7 +81,7 @@ I4 https://commons.wikimedia.org/wiki/File:Atrial_Contraction_(schematic_heart_d
    pages above link to the original file).
 4. The three `.txt` notes are original coursework text — recreate by
    paraphrasing the WHO public guidance named in each file header.
-5. Verify with: `python -I _work/verify_dataset.py dataset`
+5. Verify with: `python -I scripts/verify_dataset.py dataset`
 
 Failed attempts during curation (kept out of the dataset): CDC
 *Health, United States 2019* (`hus19-508.pdf`) and the NHS Fairfield

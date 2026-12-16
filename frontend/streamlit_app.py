@@ -22,6 +22,18 @@ import streamlit as st
 
 BACKEND = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 
+# EMBEDDED_MODE=1 runs the backend logic inside this Streamlit process (no
+# FastAPI server) - used for Streamlit Community Cloud. LITE_EMBEDDINGS=1 is
+# then recommended to avoid loading torch/CLIP on small hosts.
+EMBEDDED = os.getenv("EMBEDDED_MODE") == "1"
+if EMBEDDED:
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app import config as _config  # noqa: E402
+    from app import service as _service  # noqa: E402
+
 st.set_page_config(page_title="Multimodal RAG — Healthcare",
                    page_icon="🏥", layout="wide")
 
@@ -41,7 +53,24 @@ MODALITY_LABELS = {
 }
 
 
+def _embedded_call(path: str, kwargs: dict):
+    if path == "/health":
+        return _service.health()
+    if path.startswith("/ingest-default"):
+        return _service.ingest_default(reset="reset=false" not in path)
+    if path == "/ingest":
+        return _service.ingest_uploads(
+            [(name, data) for _, (name, data, _t) in kwargs["files"]])
+    if path == "/query":
+        body = kwargs["json"]
+        return _service.run_query(body["question"], body["modality"],
+                                  body["top_k"])
+    raise ValueError(f"unknown path {path}")
+
+
 def api_get(path: str, timeout: int = 10):
+    if EMBEDDED:
+        return _embedded_call(path, {})
     try:
         resp = requests.get(f"{BACKEND}{path}", timeout=timeout)
         resp.raise_for_status()
@@ -53,6 +82,12 @@ def api_get(path: str, timeout: int = 10):
 
 
 def api_post(path: str, timeout: int = 600, **kwargs):
+    if EMBEDDED:
+        try:
+            return _embedded_call(path, kwargs)
+        except Exception as exc:
+            st.error(f"Request to {path} failed: {exc}")
+            return None
     try:
         resp = requests.post(f"{BACKEND}{path}", timeout=timeout, **kwargs)
         resp.raise_for_status()
@@ -63,7 +98,11 @@ def api_post(path: str, timeout: int = 600, **kwargs):
 
 
 def media_url(rel_path: str | None) -> str | None:
-    return f"{BACKEND}/media/{rel_path}" if rel_path else None
+    if not rel_path:
+        return None
+    if EMBEDDED:
+        return str(_config.BASE_DIR / rel_path)
+    return f"{BACKEND}/media/{rel_path}"
 
 
 # --------------------------------------------------------------------------
@@ -98,12 +137,17 @@ with st.sidebar:
                         "first run also downloads the embedding models."):
             result = api_post("/ingest-default?reset=true", timeout=1800)
         if result:
-            st.success(f"Indexed {result['files_indexed']} files · "
-                       f"{result['total_chunks']['total']} chunks "
-                       f"({result['total_chunks']['text']} text, "
-                       f"{result['total_chunks']['table']} tables, "
-                       f"{result['total_chunks']['image']} images)")
+            # st.rerun() wipes anything drawn this run, so keep the message
+            # in session state and render it on the next run.
+            st.session_state.index_msg = (
+                f"Indexed {result['files_indexed']} files · "
+                f"{result['total_chunks']['total']} chunks "
+                f"({result['total_chunks']['text']} text, "
+                f"{result['total_chunks']['table']} tables, "
+                f"{result['total_chunks']['image']} images)")
             st.rerun()
+    if st.session_state.get("index_msg"):
+        st.success(st.session_state.index_msg)
 
 tab_ask, tab_upload = st.tabs(["🔎 Ask questions", "⬆️ Upload & index documents"])
 
@@ -184,13 +228,16 @@ with tab_upload:
         with st.spinner("Ingesting uploaded files…"):
             result = api_post("/ingest", files=files_payload, timeout=1800)
         if result:
-            st.success(f"Indexed {result['files_indexed']} file(s): "
-                       f"{result['total_chunks']['total']} chunks "
-                       f"({result['total_chunks']['text']} text, "
-                       f"{result['total_chunks']['table']} tables, "
-                       f"{result['total_chunks']['image']} images)")
-            st.json(result["files"])
+            st.session_state.upload_result = result
             st.rerun()
+    last_upload = st.session_state.get("upload_result")
+    if last_upload:
+        st.success(f"Indexed {last_upload['files_indexed']} file(s): "
+                   f"{last_upload['total_chunks']['total']} chunks "
+                   f"({last_upload['total_chunks']['text']} text, "
+                   f"{last_upload['total_chunks']['table']} tables, "
+                   f"{last_upload['total_chunks']['image']} images)")
+        st.json(last_upload["files"])
 
 # Export ----------------------------------------------------------------
 st.divider()

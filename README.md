@@ -6,6 +6,18 @@ images, plain-text notes, and standalone anatomical images are indexed in
 ChromaDB and retrieved together so answers cite **both** textual and visual
 evidence.
 
+**Live demo:** https://nlp-apphealthcare.streamlit.app/ (Streamlit Community
+Cloud, single-process lite mode: `EMBEDDED_MODE=1`, `LITE_EMBEDDINGS=1`, no
+CLIP/MiniLM, so ranking is weaker than the full local stack). Click
+"Index default healthcare dataset" after it wakes.
+
+> **Submission packaging note:** the Moodle upload limit is 10 MB, so the
+> three long WHO PDFs are shipped in a separate archive
+> (`Group133_Dataset_LongPDFs.zip`). Unzip them into
+> the project root so the files land in `dataset/01_long_pdfs/` (the zip keeps
+> that path). The app indexes whatever is present in `dataset/`; with the long
+> PDFs absent you get fewer chunks than the 2,440 quoted in the report.
+
 ## Architecture
 
 ```
@@ -32,7 +44,7 @@ data/                            uploads, extracted images, thumbnails,
 
 ## Setup
 
-Requires Python 3.10+ (developed on 3.13, Windows).
+Requires Python 3.10+ (developed on 3.13, Windows; macOS/Linux: use `python3 -m venv .venv && source .venv/bin/activate`, and `python scripts/ingest_dataset.py`).
 
 ```powershell
 python -m venv .venv

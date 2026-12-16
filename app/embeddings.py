@@ -15,6 +15,7 @@ quality degrades, and the UI/exports state which mode is active.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 
 from .config import IMAGE_MODEL, TEXT_MODEL
@@ -37,6 +38,10 @@ class Embedder:
             if self.mode != "unloaded":
                 return self.mode
             try:
+                if os.getenv("LITE_EMBEDDINGS") == "1":
+                    # Memory-constrained hosts (Streamlit Community Cloud):
+                    # skip torch/CLIP entirely and use the lexical fallback.
+                    raise RuntimeError("LITE_EMBEDDINGS=1")
                 from sentence_transformers import SentenceTransformer
 
                 log.info("Loading text model %s ...", TEXT_MODEL)
@@ -47,11 +52,14 @@ class Embedder:
             except Exception as exc:
                 log.warning("Transformer models unavailable (%s); "
                             "falling back to TF-IDF embeddings.", exc)
-                from sklearn.feature_extraction.text import TfidfVectorizer
+                from sklearn.feature_extraction.text import HashingVectorizer
 
-                self._tfidf = TfidfVectorizer(
-                    ngram_range=(1, 2), min_df=1, max_features=20000,
-                    sublinear_tf=True)
+                # Stateless (no fit step), so vectors stay consistent across
+                # uploads and server restarts; a fitted TF-IDF vocabulary was
+                # lost on restart and made every query raise NotFittedError.
+                self._tfidf = HashingVectorizer(
+                    ngram_range=(1, 2), n_features=4096,
+                    alternate_sign=False, norm="l2")
                 self.mode = "tfidf"
             log.info("Embedding mode: %s", self.mode)
             return self.mode
@@ -61,9 +69,7 @@ class Embedder:
 
     # -- TF-IDF fallback ------------------------------------------------------
     def fit_tfidf(self, texts: list[str]) -> None:
-        if self.mode == "tfidf" and self._tfidf is not None:
-            log.info("Fitting TF-IDF fallback on %d texts ...", len(texts))
-            self._tfidf.fit(texts or ["empty document"])
+        """No-op: the hashing fallback needs no fitting (kept for API compat)."""
 
     # -- encoding -------------------------------------------------------------
     def encode_texts(self, texts: list[str]) -> list[list[float]]:

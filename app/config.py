@@ -17,9 +17,24 @@ They are justified in the Task-A report; in brief:
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
+try:  # ChromaDB needs sqlite >= 3.35; some hosts ship an older system sqlite
+    import pysqlite3  # type: ignore
+
+    sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
+except ImportError:
+    pass
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+try:  # load LLM_* settings from .env (documented in README / .env.example)
+    from dotenv import load_dotenv
+
+    load_dotenv(BASE_DIR / ".env")
+except ImportError:  # python-dotenv optional; real env vars still work
+    pass
 DATASET_DIR = BASE_DIR / "dataset"
 DATA_DIR = BASE_DIR / "data"
 UPLOAD_DIR = DATA_DIR / "uploads"
