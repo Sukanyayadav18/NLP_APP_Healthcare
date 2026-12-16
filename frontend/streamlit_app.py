@@ -98,12 +98,17 @@ with st.sidebar:
                         "first run also downloads the embedding models."):
             result = api_post("/ingest-default?reset=true", timeout=1800)
         if result:
-            st.success(f"Indexed {result['files_indexed']} files · "
-                       f"{result['total_chunks']['total']} chunks "
-                       f"({result['total_chunks']['text']} text, "
-                       f"{result['total_chunks']['table']} tables, "
-                       f"{result['total_chunks']['image']} images)")
+            # st.rerun() wipes anything drawn this run, so keep the message
+            # in session state and render it on the next run.
+            st.session_state.index_msg = (
+                f"Indexed {result['files_indexed']} files · "
+                f"{result['total_chunks']['total']} chunks "
+                f"({result['total_chunks']['text']} text, "
+                f"{result['total_chunks']['table']} tables, "
+                f"{result['total_chunks']['image']} images)")
             st.rerun()
+    if st.session_state.get("index_msg"):
+        st.success(st.session_state.index_msg)
 
 tab_ask, tab_upload = st.tabs(["🔎 Ask questions", "⬆️ Upload & index documents"])
 
@@ -184,13 +189,16 @@ with tab_upload:
         with st.spinner("Ingesting uploaded files…"):
             result = api_post("/ingest", files=files_payload, timeout=1800)
         if result:
-            st.success(f"Indexed {result['files_indexed']} file(s): "
-                       f"{result['total_chunks']['total']} chunks "
-                       f"({result['total_chunks']['text']} text, "
-                       f"{result['total_chunks']['table']} tables, "
-                       f"{result['total_chunks']['image']} images)")
-            st.json(result["files"])
+            st.session_state.upload_result = result
             st.rerun()
+    last_upload = st.session_state.get("upload_result")
+    if last_upload:
+        st.success(f"Indexed {last_upload['files_indexed']} file(s): "
+                   f"{last_upload['total_chunks']['total']} chunks "
+                   f"({last_upload['total_chunks']['text']} text, "
+                   f"{last_upload['total_chunks']['table']} tables, "
+                   f"{last_upload['total_chunks']['image']} images)")
+        st.json(last_upload["files"])
 
 # Export ----------------------------------------------------------------
 st.divider()
