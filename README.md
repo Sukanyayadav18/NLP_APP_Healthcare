@@ -12,9 +12,9 @@ CLIP/MiniLM, so ranking is weaker than the full local stack). Click
 "Index default healthcare dataset" after it wakes.
 
 > **Submission packaging note:** the Moodle upload limit is 10 MB, so the
-> three long WHO PDFs are shipped in separate archives
-> (`Group133_Dataset_LongPDFs_part1.zip`, `..._part2.zip`). Unzip them into
-> the project root so the files land in `dataset/01_long_pdfs/` (the zips keep
+> three long WHO PDFs are shipped in a separate archive
+> (`Group133_Dataset_LongPDFs.zip`). Unzip them into
+> the project root so the files land in `dataset/01_long_pdfs/` (the zip keeps
 > that path). The app indexes whatever is present in `dataset/`; with the long
 > PDFs absent you get fewer chunks than the 2,440 quoted in the report.
 
