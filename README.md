@@ -11,6 +11,13 @@ Cloud, single-process lite mode: `EMBEDDED_MODE=1`, `LITE_EMBEDDINGS=1`, no
 CLIP/MiniLM, so ranking is weaker than the full local stack). Click
 "Index default healthcare dataset" after it wakes.
 
+> **Submission packaging note:** the Moodle upload limit is 10 MB, so the
+> three long WHO PDFs are shipped in separate archives
+> (`Group133_Dataset_LongPDFs_part1.zip`, `..._part2.zip`). Unzip them into
+> the project root so the files land in `dataset/01_long_pdfs/` (the zips keep
+> that path). The app indexes whatever is present in `dataset/`; with the long
+> PDFs absent you get fewer chunks than the 2,440 quoted in the report.
+
 ## Architecture
 
 ```
