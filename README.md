@@ -32,7 +32,7 @@ data/                            uploads, extracted images, thumbnails,
 
 ## Setup
 
-Requires Python 3.10+ (developed on 3.13, Windows).
+Requires Python 3.10+ (developed on 3.13, Windows; macOS/Linux: use `python3 -m venv .venv && source .venv/bin/activate`, and `python scripts/ingest_dataset.py`).
 
 ```powershell
 python -m venv .venv

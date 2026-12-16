@@ -20,6 +20,13 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+try:  # load LLM_* settings from .env (documented in README / .env.example)
+    from dotenv import load_dotenv
+
+    load_dotenv(BASE_DIR / ".env")
+except ImportError:  # python-dotenv optional; real env vars still work
+    pass
 DATASET_DIR = BASE_DIR / "dataset"
 DATA_DIR = BASE_DIR / "data"
 UPLOAD_DIR = DATA_DIR / "uploads"
