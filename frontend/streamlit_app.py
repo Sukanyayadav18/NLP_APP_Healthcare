@@ -22,6 +22,18 @@ import streamlit as st
 
 BACKEND = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 
+# EMBEDDED_MODE=1 runs the backend logic inside this Streamlit process (no
+# FastAPI server) - used for Streamlit Community Cloud. LITE_EMBEDDINGS=1 is
+# then recommended to avoid loading torch/CLIP on small hosts.
+EMBEDDED = os.getenv("EMBEDDED_MODE") == "1"
+if EMBEDDED:
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app import config as _config  # noqa: E402
+    from app import service as _service  # noqa: E402
+
 st.set_page_config(page_title="Multimodal RAG — Healthcare",
                    page_icon="🏥", layout="wide")
 
@@ -41,7 +53,24 @@ MODALITY_LABELS = {
 }
 
 
+def _embedded_call(path: str, kwargs: dict):
+    if path == "/health":
+        return _service.health()
+    if path.startswith("/ingest-default"):
+        return _service.ingest_default(reset="reset=false" not in path)
+    if path == "/ingest":
+        return _service.ingest_uploads(
+            [(name, data) for _, (name, data, _t) in kwargs["files"]])
+    if path == "/query":
+        body = kwargs["json"]
+        return _service.run_query(body["question"], body["modality"],
+                                  body["top_k"])
+    raise ValueError(f"unknown path {path}")
+
+
 def api_get(path: str, timeout: int = 10):
+    if EMBEDDED:
+        return _embedded_call(path, {})
     try:
         resp = requests.get(f"{BACKEND}{path}", timeout=timeout)
         resp.raise_for_status()
@@ -53,6 +82,12 @@ def api_get(path: str, timeout: int = 10):
 
 
 def api_post(path: str, timeout: int = 600, **kwargs):
+    if EMBEDDED:
+        try:
+            return _embedded_call(path, kwargs)
+        except Exception as exc:
+            st.error(f"Request to {path} failed: {exc}")
+            return None
     try:
         resp = requests.post(f"{BACKEND}{path}", timeout=timeout, **kwargs)
         resp.raise_for_status()
@@ -63,7 +98,11 @@ def api_post(path: str, timeout: int = 600, **kwargs):
 
 
 def media_url(rel_path: str | None) -> str | None:
-    return f"{BACKEND}/media/{rel_path}" if rel_path else None
+    if not rel_path:
+        return None
+    if EMBEDDED:
+        return str(_config.BASE_DIR / rel_path)
+    return f"{BACKEND}/media/{rel_path}"
 
 
 # --------------------------------------------------------------------------

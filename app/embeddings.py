@@ -15,6 +15,7 @@ quality degrades, and the UI/exports state which mode is active.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 
 from .config import IMAGE_MODEL, TEXT_MODEL
@@ -37,6 +38,10 @@ class Embedder:
             if self.mode != "unloaded":
                 return self.mode
             try:
+                if os.getenv("LITE_EMBEDDINGS") == "1":
+                    # Memory-constrained hosts (Streamlit Community Cloud):
+                    # skip torch/CLIP entirely and use the lexical fallback.
+                    raise RuntimeError("LITE_EMBEDDINGS=1")
                 from sentence_transformers import SentenceTransformer
 
                 log.info("Loading text model %s ...", TEXT_MODEL)
