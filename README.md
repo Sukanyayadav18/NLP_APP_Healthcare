@@ -6,6 +6,11 @@ images, plain-text notes, and standalone anatomical images are indexed in
 ChromaDB and retrieved together so answers cite **both** textual and visual
 evidence.
 
+**Live demo:** https://nlp-apphealthcare.streamlit.app/ (Streamlit Community
+Cloud, single-process lite mode: `EMBEDDED_MODE=1`, `LITE_EMBEDDINGS=1`, no
+CLIP/MiniLM, so ranking is weaker than the full local stack). Click
+"Index default healthcare dataset" after it wakes.
+
 ## Architecture
 
 ```
